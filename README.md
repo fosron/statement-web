@@ -7,10 +7,17 @@ Rust, no dependencies, single binary.
 
 | Route | Response |
 |:--|:--|
-| `GET /health` | `200 ok` |
-| `GET /` | `static/app.html` |
+| `GET /health` | `200 ok` (always public) |
+| `GET /login` | passcode page |
+| `POST /login` | sets an HttpOnly session cookie |
+| `GET /logout` | clears the cookie |
+| `GET /` | `static/app.html` (requires session) |
 | `GET /data.js` | `window.STATEMENT = <contents of $DATA_DIR/statement.json>;` |
 | `GET /statement.json` | raw data file, if present |
+
+When `PASSCODE` is set, every route except `/health` and `/login` redirects to
+`/login` without a valid session cookie. Sessions live in memory (7-day cookie),
+so a restart logs everyone out. Empty `PASSCODE` disables the gate.
 
 The data file is **not** in this repository. The server reads it from
 `$DATA_DIR/statement.json` (default `/data/statement.json`) on every request, so
@@ -26,10 +33,11 @@ cargo run --manifest-path server/Cargo.toml
 curl -s localhost:8000/health
 ```
 
-Point it at data elsewhere:
+Point it at data elsewhere, and optionally require a passcode:
 
 ```bash
-DATA_DIR=./data STATIC_DIR=./static PORT=8000 cargo run --manifest-path server/Cargo.toml
+DATA_DIR=./data STATIC_DIR=./static PORT=8000 PASSCODE=secret \
+  cargo run --manifest-path server/Cargo.toml
 ```
 
 ## Docker
@@ -50,14 +58,14 @@ Per `coolify_flow.md`:
 5. Ports exposes: `8000`
 6. Domains: `https://statement.home.fosron.com` (https, no path, no port)
 7. **Persistent Storage**: name `data`, mount path `/data`
-8. **Environment Variables**: `TZ=Europe/Vilnius`
+8. **Environment Variables**: `TZ=Europe/Vilnius`, `PASSCODE=<secret>` (mark as secret)
 9. Health check: enabled, path `/health`, port `8000`, scheme `http`, code `200`
 10. Deploy, follow logs until healthy
 
 No GitHub webhook auto-deploy — push, then hit **Deploy** in Coolify.
 
-Optional but recommended for financial data: enable **HTTP Basic Auth** on the
-app in Coolify (apps are otherwise open on LAN/Tailscale).
+The app has its own passcode screen; no proxy-level auth needed. Keep `PASSCODE`
+only in Coolify's environment variables (never in this repo).
 
 ## Upload the data (manual, never committed)
 
