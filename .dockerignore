@@ -1,0 +1,16 @@
+.git
+.gitignore
+data
+data/
+*.csv
+statement*.json
+statement*.csv
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+target/
+node_modules/
+.DS_Store
+README.md

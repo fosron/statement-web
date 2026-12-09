@@ -1,0 +1,11 @@
+data/
+*.csv
+statement*.json
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+target/
+node_modules/
+.DS_Store
