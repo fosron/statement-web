@@ -40,21 +40,81 @@ const LOGIN_PAGE: &str = r#"<!doctype html>
   *{box-sizing:border-box}
   body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--text);
        font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-  form{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:26px;width:min(340px,92vw)}
+  form{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px 24px;width:min(360px,92vw)}
   h1{font-size:15px;margin:0 0 4px;font-weight:650}
   p{color:var(--muted);font-size:12px;margin:0 0 18px}
-  input{width:100%;padding:11px 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit}
-  input:focus{outline:2px solid var(--accent);outline-offset:1px}
-  button{margin-top:12px;width:100%;padding:11px;border-radius:8px;border:0;background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer}
-  .err{color:var(--out);font-size:12px;margin-top:10px}
+  .otp{display:flex;gap:8px}
+  .otp input{flex:1 1 0;min-width:0;height:58px;text-align:center;font:600 20px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+             border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--text);padding:0;
+             -webkit-text-security:disc}
+  .otp input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+  .otp input:not(:placeholder-shown){border-color:var(--accent)}
+  button{margin-top:16px;width:100%;padding:11px;border-radius:9px;border:1px solid transparent;background:var(--accent);color:#fff;
+         font:inherit;font-weight:600;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+  button:disabled{background:transparent;border-color:var(--line);color:var(--muted);cursor:default}
+  .err{color:var(--out);font-size:12px;margin-top:12px}
 </style></head><body>
-<form method="post" action="/login">
+<form id="f" method="post" action="/login" autocomplete="off">
   <h1>Statement explorer</h1>
-  <p>Enter the passcode to continue.</p>
-  <input name="passcode" type="password" inputmode="text" autocomplete="current-password" autofocus required aria-label="Passcode">
-  <button type="submit">Unlock</button>
+  <p>Enter the 6-digit passcode.</p>
+  <div class="otp" id="otp">
+    <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="1" placeholder=" " aria-label="Digit 1" autofocus>
+    <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="1" placeholder=" " aria-label="Digit 2">
+    <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="1" placeholder=" " aria-label="Digit 3">
+    <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="1" placeholder=" " aria-label="Digit 4">
+    <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="1" placeholder=" " aria-label="Digit 5">
+    <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="1" placeholder=" " aria-label="Digit 6">
+  </div>
+  <input type="hidden" name="passcode" id="passcode">
   <!--ERR-->
-</form></body></html>"#;
+  <button id="go" type="submit" disabled>Unlock</button>
+</form>
+<script>
+  var form = document.getElementById('f');
+  var hidden = document.getElementById('passcode');
+  var go = document.getElementById('go');
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('.otp input'));
+
+  function value(){ return boxes.map(function(b){ return b.value; }).join(''); }
+  function sync(){
+    hidden.value = value();
+    var len = hidden.value.length;
+    go.disabled = len !== 6;
+    if (len === 6) form.requestSubmit();
+  }
+
+  boxes.forEach(function(b, i){
+    b.addEventListener('input', function(){
+      b.value = b.value.replace(/\D/g, '').slice(-1);
+      if (b.value && i < boxes.length - 1) boxes[i + 1].focus();
+      sync();
+    });
+    b.addEventListener('keydown', function(e){
+      if (e.key === 'Backspace' && !b.value && i > 0){
+        e.preventDefault();
+        boxes[i - 1].value = '';
+        boxes[i - 1].focus();
+        sync();
+      } else if (e.key === 'ArrowLeft' && i > 0){ e.preventDefault(); boxes[i - 1].focus(); }
+      else if (e.key === 'ArrowRight' && i < boxes.length - 1){ e.preventDefault(); boxes[i + 1].focus(); }
+    });
+    b.addEventListener('paste', function(e){
+      var d = (e.clipboardData || window.clipboardData).getData('text') || '';
+      d = d.replace(/\D/g, '');
+      if (!d) return;
+      e.preventDefault();
+      d.slice(0, 6).split('').forEach(function(c, j){ if (boxes[j]) boxes[j].value = c; });
+      boxes[Math.max(0, Math.min(d.length, 6) - 1)].focus();
+      sync();
+    });
+  });
+
+  form.addEventListener('submit', function(e){
+    if (hidden.value.length !== 6) e.preventDefault();
+  });
+  window.addEventListener('load', function(){ boxes[0].focus(); });
+</script>
+</body></html>"#;
 
 fn login_page(error: bool) -> String {
     LOGIN_PAGE.replace("<!--ERR-->", if error { "<div class=\"err\">Wrong passcode.</div>" } else { "" })
