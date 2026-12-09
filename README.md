@@ -74,6 +74,23 @@ immediately.
 
 Find the UUID in Coolify: open the app, it is the last path segment of the URL.
 
+## Deployed
+
+| | |
+|:--|:--|
+| URL | https://statement.home.fosron.com |
+| Coolify app | `jshaq8vtqx7g1btvgwcsckpb` — project `Test` / `production`, server `pi4b` |
+| Volume | `jshaq8vtqx7g1btvgwcsckpb-data` mounted at `/data` |
+| Data file | `/data/statement.json` — uploaded manually, never committed |
+
+Push new data after exporting a fresh statement:
+
+```bash
+./scripts/push-data.sh jshaq8vtqx7g1btvgwcsckpb ../statement-2026/statement.json
+```
+
+The server reads the file on every `/data.js` request, so no redeploy is needed.
+
 ## Layout
 
 ```
